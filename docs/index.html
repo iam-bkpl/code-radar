@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Radar — know which branches have your commit</title>
+<meta name="description" content="Paste a git commit hash. Find out exactly which remote branches contain it. CLI + Web UI.">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #282a36;
+    color: #f8f8f2;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .hero {
+    text-align: center;
+    padding: 80px 20px 60px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: rgba(189, 147, 249, 0.15);
+    border: 1px solid rgba(189, 147, 249, 0.3);
+    color: #bd93f9;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 24px;
+  }
+
+  h1 {
+    font-size: 3rem;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    color: #f8f8f2;
+  }
+
+  h1 .accent { color: #bd93f9; }
+
+  .tagline {
+    font-size: 1.2rem;
+    color: #6272a4;
+    max-width: 500px;
+    margin: 0 auto 40px;
+    line-height: 1.6;
+  }
+
+  .tagline em {
+    color: #f8f8f2;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 48px;
+  }
+
+  .btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn-primary {
+    background: #bd93f9;
+    color: #282a36;
+  }
+
+  .btn-primary:hover {
+    background: #a77bfa;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: #8be9fd;
+    border: 1px solid #6272a4;
+  }
+
+  .btn-secondary:hover {
+    border-color: #8be9fd;
+    background: rgba(139, 233, 253, 0.08);
+  }
+
+  .terminal {
+    max-width: 600px;
+    margin: 0 auto 80px;
+    background: #1e1f29;
+    border-radius: 12px;
+    border: 1px solid #3a3d4e;
+    overflow: hidden;
+    text-align: left;
+  }
+
+  .terminal-bar {
+    padding: 12px 16px;
+    background: #21222c;
+    border-bottom: 1px solid #3a3d4e;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .terminal-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  .terminal-dot.red { background: #ff5555; }
+  .terminal-dot.yellow { background: #f1fa8c; }
+  .terminal-dot.green { background: #50fa7b; }
+
+  .terminal-body {
+    padding: 20px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: #f8f8f2;
+  }
+
+  .t-dim { color: #6272a4; }
+  .t-green { color: #50fa7b; }
+  .t-purple { color: #bd93f9; }
+  .t-cyan { color: #8be9fd; }
+  .t-yellow { color: #f1fa8c; }
+  .t-pink { color: #ff79c6; }
+  .t-orange { color: #ffb86c; }
+  .t-bold { font-weight: 700; }
+
+  .features {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  .features h2 {
+    text-align: center;
+    font-size: 1.5rem;
+    margin-bottom: 40px;
+    color: #bd93f9;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+
+  .feature-card {
+    background: #44475a;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid #3a3d4e;
+  }
+
+  .feature-card h3 {
+    font-size: 1rem;
+    margin-bottom: 8px;
+    color: #f8f8f2;
+  }
+
+  .feature-card p {
+    font-size: 0.85rem;
+    color: #6272a4;
+    line-height: 1.5;
+  }
+
+  .install-section {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+    text-align: center;
+  }
+
+  .install-section h2 {
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+    color: #bd93f9;
+  }
+
+  .install-section .sub {
+    color: #6272a4;
+    font-size: 0.9rem;
+    margin-bottom: 24px;
+  }
+
+  .install-cmd {
+    background: #1e1f29;
+    border: 1px solid #3a3d4e;
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem;
+    color: #50fa7b;
+    text-align: left;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .install-label {
+    font-size: 0.75rem;
+    color: #8be9fd;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    text-align: left;
+  }
+
+  footer {
+    text-align: center;
+    padding: 40px 20px;
+    border-top: 1px solid #3a3d4e;
+    color: #6272a4;
+    font-size: 0.8rem;
+  }
+
+  footer a {
+    color: #8be9fd;
+    text-decoration: none;
+  }
+
+  footer a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 2rem; }
+    .tagline { font-size: 1rem; }
+    .hero { padding: 60px 20px 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">open source · MIT license</div>
+  <h1>"Is this in <span class="accent">production</span> yet?"</h1>
+  <p class="tagline">
+    Paste a git commit. Code Radar scans all your remote branches and tells you <em>exactly</em> which environments it's landed on.
+  </p>
+  <div class="hero-actions">
+    <a href="https://github.com/iam-bkpl/code-radar" class="btn btn-primary">View on GitHub</a>
+    <a href="#install" class="btn btn-secondary">Install</a>
+  </div>
+</div>
+
+<div class="terminal">
+  <div class="terminal-bar">
+    <div class="terminal-dot red"></div>
+    <div class="terminal-dot yellow"></div>
+    <div class="terminal-dot green"></div>
+  </div>
+  <div class="terminal-body">
+    <span class="t-dim">$</span> <span class="t-green">code-radar</span> <span class="t-cyan">a1b2c3d</span><br>
+    <br>
+    <span class="t-purple t-bold">  📡  CODE RADAR</span><br>
+    <br>
+    <span class="t-dim">  ┌─ COMMIT DETAILS</span><br>
+    <span class="t-dim">  │</span><br>
+    <span class="t-dim">  Hash:</span>        <span class="t-green t-bold">a1b2c3d4e5f6</span><br>
+    <span class="t-dim">  Message:</span>     <span class="t-pink">fix: payment timeout</span><br>
+    <span class="t-dim">  Author:</span>      <span class="t-orange">sarah</span><br>
+    <span class="t-dim">  │</span><br>
+    <br>
+    <span class="t-dim">  ┌─ TRACKED ENVIRONMENTS (4)</span><br>
+    <span class="t-dim">  │</span><br>
+    <span class="t-dim">  ├─ →</span> <span class="t-bold" style="background:#6272A4;padding:2px 6px;border-radius:3px;color:#fff">DEV</span>   <span class="t-dim">:</span> <span class="t-cyan">develop</span><br>
+    <span class="t-dim">  ├─ →</span> <span class="t-bold" style="background:#F1FA8C;padding:2px 6px;border-radius:3px;color:#000">QA</span>    <span class="t-dim">:</span> <span class="t-cyan">qa, release</span><br>
+    <span class="t-dim">  ├─ →</span> <span class="t-bold" style="background:#8BE9FD;padding:2px 6px;border-radius:3px;color:#000">STAGING</span> <span class="t-dim">:</span> <span class="t-cyan">staging</span><br>
+    <span class="t-dim">  └─ →</span> <span class="t-bold" style="background:#BD93F9;padding:2px 6px;border-radius:3px;color:#000">MASTER</span> <span class="t-dim">:</span> <span class="t-cyan">main</span><br>
+    <span class="t-dim">  │</span><br>
+  </div>
+</div>
+
+<div class="features" id="features">
+  <h2>Why Code Radar?</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <h3>Instant answers</h3>
+      <p>No more digging through GitHub UI or Slack-scrolling. Paste a hash, get an answer.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Remote branches only</h3>
+      <p>Ignores local branches. Scans what actually matters — what's on origin, upstream, etc.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Your naming conventions</h3>
+      <p>Configurable environments. Use dev/QA/staging/prod, or make up your own. Patterns match how you name branches.</p>
+    </div>
+    <div class="feature-card">
+      <h3>CLI + Web UI</h3>
+      <p>Use it in the terminal or open the web interface. Same tool, your pick.</p>
+    </div>
+    <div class="feature-card">
+      <h3>CI-friendly</h3>
+      <p>--json flag gives you machine-readable output. Pipe it into scripts, dashboards, whatever.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Self-updating</h3>
+      <p>Run code-radar --upgrade and you're on the latest. No Homebrew tap dance required.</p>
+    </div>
+  </div>
+</div>
+
+<div class="install-section" id="install">
+  <h2>Install</h2>
+  <p class="sub">macOS, Linux, Windows — takes 10 seconds.</p>
+
+  <div class="install-label">macOS (Homebrew)</div>
+  <div class="install-cmd">brew tap iam-bkpl/tap && brew install code-radar</div>
+
+  <div class="install-label">Linux / macOS (curl)</div>
+  <div class="install-cmd">curl -fsSL https://raw.githubusercontent.com/iam-bkpl/code-radar/master/install.sh | bash</div>
+
+  <div class="install-label">From source</div>
+  <div class="install-cmd">go install github.com/iam-bkpl/code-radar@latest</div>
+</div>
+
+<footer>
+  <p>Built by <a href="https://github.com/iam-bkpl" target="_blank">iam-bkpl</a> · <a href="https://github.com/iam-bkpl/code-radar" target="_blank">Source on GitHub</a> · MIT License</p>
+</footer>
+
+</body>
+</html>
